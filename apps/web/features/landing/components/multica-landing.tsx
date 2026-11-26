@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Download, Globe2 } from "lucide-react";
+import { ArrowRight, Globe2 } from "lucide-react";
 import { useAuthStore } from "@multica/core/auth";
 import { FactWordmark } from "@multica/ui/components/common/fact-wordmark";
 import { FactCollaborationVisual, useFactPrinciples } from "@multica/views/auth";
@@ -55,7 +55,6 @@ export function MulticaLanding() {
             <p className="fact-hero-intro">{t(($) => $.brand.intro)}</p>
             <div className="fact-hero-actions">
               <Link href={ctaHref} className="fact-button">{ctaLabel}<ArrowRight size={18} aria-hidden="true" /></Link>
-              <Link href="/download" className="fact-button fact-button-secondary"><Download size={18} aria-hidden="true" />{t(($) => $.brand.download)}</Link>
             </div>
             <p className="fact-hero-signature">{t(($) => $.brand.company_english)}</p>
           </div>
