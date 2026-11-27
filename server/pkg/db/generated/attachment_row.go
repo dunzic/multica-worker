@@ -19,5 +19,7 @@ func (r CreateAttachmentRow) Attachment() Attachment {
 		ChatMessageID: r.ChatMessageID,
 		TopicID:       r.TopicID,
 		TaskID:        r.TaskID,
+		Width:         r.Width,
+		Height:        r.Height,
 	}
 }

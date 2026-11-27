@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
-	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -16,9 +15,59 @@ import (
 const maxLegacyMigrationPrefix = 148
 
 const (
-	forkHistoricalMigrationStemCount   = 126
-	forkHistoricalMigrationStemsSHA256 = "304acc4c2add0ef54f82c212e0977b337be5341596c73f7f490a6bea0f7ed4df"
+	forkHistoricalMigrationStemCount   = 167
+	forkHistoricalMigrationStemsSHA256 = "e1abab793a2d1c102bdee6f7e6769497674038236647000ba0f38d95af882933"
 )
+
+// forkPostMergeMigrationStems are the chat-collaboration, email-plugin and
+// report-feedback migrations this fork shipped before the community line
+// independently reused numeric prefixes 573-614. Deployed databases have
+// already recorded these exact stems in schema_migrations, so they are frozen
+// exactly like the 273-398 range: do not rename them, and tolerate one
+// community stem beside each.
+var forkPostMergeMigrationStems = map[string]struct{}{
+	"573_chat_collaboration":                               {},
+	"574_chat_collaboration_index":                         {},
+	"575_chat_collaboration_index":                         {},
+	"576_chat_collaboration_index":                         {},
+	"577_chat_collaboration_index":                         {},
+	"578_chat_collaboration_index":                         {},
+	"579_chat_collaboration_index":                         {},
+	"580_chat_collaboration_index":                         {},
+	"581_chat_legacy_topic_index":                          {},
+	"582_chat_history_backfill":                            {},
+	"583_attachment_topic_scope":                           {},
+	"584_attachment_storage_url_index":                     {},
+	"585_agent_email_persistence":                          {},
+	"586_agent_email_policy_id_unique":                     {},
+	"587_agent_email_policy_version_unique":                {},
+	"588_agent_email_policy_config_lookup":                 {},
+	"589_agent_email_policy_state_unique":                  {},
+	"590_agent_email_approval_id_unique":                   {},
+	"591_agent_email_approval_latest_lookup":               {},
+	"592_email_message_id_unique":                          {},
+	"593_email_message_idempotency_unique":                 {},
+	"594_email_message_queue":                              {},
+	"595_agent_email_quota_message_unique":                 {},
+	"596_agent_email_quota_provider_window":                {},
+	"597_agent_email_quota_workspace_window":               {},
+	"598_agent_email_quota_agent_window":                   {},
+	"599_agent_email_quota_sender_window":                  {},
+	"600_email_delivery_recipient_id_unique":               {},
+	"601_email_delivery_recipient_message_unique":          {},
+	"602_agent_email_approval_request_unique":              {},
+	"603_email_message_expired_sending":                    {},
+	"604_agent_email_task_authorization_snapshot":          {},
+	"605_agent_email_queue_workspace_v2":                {},
+	"606_drop_agent_email_queue_v1":                     {},
+	"607_agent_email_expired_sending_workspace_v2":      {},
+	"608_drop_agent_email_expired_sending_v1":           {},
+	"610_disable_legacy_agent_email_task_snapshot_trigger": {},
+	"611_report_feedback":                                  {},
+	"612_report_feedback_schema_key":                       {},
+	"613_report_feedback_row_key":                          {},
+	"614_report_feedback_change_key":                       {},
+}
 
 // legacyDuplicateMigrationStems lists prefixes that were already duplicated
 // before this lint existed. It is a frozen historical record, not an escape
@@ -176,7 +225,8 @@ func isForkHistoricalMigrationStem(stem string) bool {
 	case prefix == 398:
 		return stem == "398_channel_delivery_retry_publish_due_index"
 	default:
-		return false
+		_, ok := forkPostMergeMigrationStems[stem]
+		return ok
 	}
 }
 
@@ -228,11 +278,13 @@ func migrationFilesForLint(t *testing.T, pattern string) []string {
 func realMigrationsDir(t *testing.T) string {
 	t.Helper()
 
-	_, self, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("resolve migration lint test path")
+	// Relative to the package directory go test runs in; runtime.Caller
+	// would return a module path under -trimpath.
+	dir, err := filepath.Abs(filepath.Join("..", "..", "migrations"))
+	if err != nil {
+		t.Fatalf("resolve migrations dir: %v", err)
 	}
-	return filepath.Clean(filepath.Join(filepath.Dir(self), "..", "..", "migrations"))
+	return dir
 }
 
 func splitMigrationFilename(name string) (stem, direction string, ok bool) {

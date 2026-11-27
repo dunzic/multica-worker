@@ -431,6 +431,7 @@ func TestMembershipRemovalCandidateFilter(t *testing.T) {
 		{"marker in content", `{"type":"comment:created","payload":{"body":"member:removed"}}`, "", false},
 		{"removal", `{"type":"member:removed","payload":{"workspace_id":"test-workspace","user_id":"test-user"}}`, testUserID, true},
 		{"escaped type", `{"type":"member:\u0072emoved","payload":{"workspace_id":"test-workspace","user_id":"test-user"}}`, testUserID, true},
+		{"escaped separator", `{"type":"member\u003aremoved","payload":{"workspace_id":"test-workspace","user_id":"test-user"}}`, testUserID, true},
 		{"escaped prefix", `{"type":"m\u0065mber:removed","payload":{"workspace_id":"test-workspace","user_id":"test-user"}}`, testUserID, true},
 		{"fully escaped prefix", `{"type":"\u006d\u0065\u006d\u0062\u0065\u0072:removed","payload":{"workspace_id":"test-workspace","user_id":"test-user"}}`, testUserID, true},
 		{"wrong workspace", `{"type":"member:removed","payload":{"workspace_id":"other-workspace","user_id":"test-user"}}`, "", true},
@@ -641,5 +642,25 @@ func TestMembershipBatchCoalescesAndDeduplicatesIdentities(t *testing.T) {
 	close(hub.writeMembership)
 	if calls.Load() != 1 {
 		t.Fatal("one queued wave was checked with multiple queries")
+	}
+}
+
+func TestDisconnectMemberDeliversRemovalNoticeBeforeWritePumpClosesConn(t *testing.T) {
+	for range 30 {
+		hub := NewHub()
+		var revoked atomic.Bool
+		mc := membershipFunc(func(context.Context, string, string) (bool, error) {
+			return !revoked.Load(), nil
+		})
+		server := membershipServer(t, hub, mc)
+		conn := connectWS(t, server)
+		waitFor(t, "client registration", func() bool { return totalClients(hub) == 1 })
+
+		revoked.Store(true)
+		hub.DisconnectMember(testWorkspaceID, testUserID, "member-id")
+		wantMembershipFrame(t, conn, "member:removed")
+		wantMembershipClosed(t, conn)
+		conn.Close()
+		server.Close()
 	}
 }

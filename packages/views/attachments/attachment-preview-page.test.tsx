@@ -10,6 +10,7 @@ import { AttachmentPreviewPage, HTML_PREVIEW_ADDRESS_KEY } from "./attachment-pr
 import { hashString } from "../editor/utils/hash-string";
 import { buildScrollBridge } from "../editor/utils/iframe-scroll-bridge";
 import { withFragmentNavShim } from "../editor/utils/iframe-fragment-nav";
+import { withWidthBridge } from "../editor/utils/iframe-width-bridge";
 import { withLocationBridge } from "../editor/utils/iframe-location-bridge";
 import { withAttachmentBridge } from "../editor/utils/iframe-attachment-bridge";
 
@@ -121,7 +122,7 @@ describe("AttachmentPreviewPage", () => {
   it("does not fetch a file while its location is pending", () => {
     resolvePreviewMock.mockReturnValue(new Promise(() => {}));
     renderPage(<AttachmentPreviewPage attachmentId="att-1" />);
-    expect(screen.getByText("Loading preview…")).toBeTruthy();
+    expect(screen.getByText("Loading preview...")).toBeTruthy();
     expect(getAttachmentMock).not.toHaveBeenCalled();
   });
 
@@ -149,7 +150,7 @@ describe("AttachmentPreviewPage", () => {
       </ScrollRestorationProvider>,
     );
     const iframe = await screen.findByTitle("report.html");
-    expect(iframe.getAttribute("srcdoc")).toContain(buildScrollBridge(hashString(htmlText)));
+    expect(iframe.getAttribute("srcdoc")).toContain(buildScrollBridge(hashString(withWidthBridge(htmlText))));
     // The iframe stays inside the sandbox the viewer uses.
     expect(iframe.getAttribute("sandbox")).toBe("allow-scripts");
     expect(adapter.registerExternalSource).toHaveBeenCalledWith(
@@ -168,7 +169,7 @@ describe("AttachmentPreviewPage", () => {
     const iframe = await screen.findByTitle("report.html");
     // The address bridge and the fragment-nav shim, but no scroll bridge.
     expect(iframe.getAttribute("srcdoc")).toBe(
-      withLocationBridge(withAttachmentBridge(withFragmentNavShim(htmlText), "att-1:0", "https://app.example/", ["https://app.example"]), ""),
+      withLocationBridge(withAttachmentBridge(withFragmentNavShim(withWidthBridge(htmlText)), "att-1:0", "https://app.example/", ["https://app.example"]), ""),
     );
   });
 
@@ -176,7 +177,7 @@ describe("AttachmentPreviewPage", () => {
     renderPage(<AttachmentPreviewPage attachmentId="att-1" initialAddress="?s=ia" />);
     const iframe = await screen.findByTitle("report.html");
     expect(iframe.getAttribute("srcdoc")).toBe(
-      withLocationBridge(withAttachmentBridge(withFragmentNavShim(htmlText), "att-1:0", "https://app.example/", ["https://app.example"]), "?s=ia"),
+      withLocationBridge(withAttachmentBridge(withFragmentNavShim(withWidthBridge(htmlText)), "att-1:0", "https://app.example/", ["https://app.example"]), "?s=ia"),
     );
     expect(screen.getByRole("textbox", { name: "Address" })).toHaveValue("?s=ia");
   });
@@ -195,7 +196,7 @@ describe("AttachmentPreviewPage", () => {
     );
     const iframe = await screen.findByTitle("report.html");
     expect(iframe.getAttribute("srcdoc")).toBe(
-      withLocationBridge(withAttachmentBridge(withFragmentNavShim(htmlText), "att-1:0", "https://app.example/", ["https://app.example"]), "?s=kept"),
+      withLocationBridge(withAttachmentBridge(withFragmentNavShim(withWidthBridge(htmlText)), "att-1:0", "https://app.example/", ["https://app.example"]), "?s=kept"),
     );
 
     const input = screen.getByRole("textbox", { name: "Address" });
@@ -211,6 +212,7 @@ describe("AttachmentPreviewPage", () => {
     renderPage(<AttachmentPreviewPage attachmentId="att-1" />);
     const img = await screen.findByAltText("shot.png");
     expect(img.getAttribute("src")).toBe("https://cdn.example.test/att-1?Signature=s");
+    expect(getAttachmentMock).toHaveBeenCalledTimes(1);
   });
 
   it("shows a CSV as a table", async () => {
@@ -229,7 +231,7 @@ describe("AttachmentPreviewPage", () => {
   it("titles the tab from the URL's name until the record lands", () => {
     getAttachmentMock.mockReturnValue(new Promise(() => {}));
     renderPage(<AttachmentPreviewPage attachmentId="att-1" filename="from-url.pdf" />);
-    expect(screen.getByText("Loading preview…")).toBeTruthy();
+    expect(screen.getByText("Loading preview...")).toBeTruthy();
     expect(document.title).toBe("from-url.pdf");
   });
 
@@ -242,4 +244,48 @@ describe("AttachmentPreviewPage", () => {
       ),
     );
   });
+});
+
+
+it("refreshes an image once when reopening the actual page from cache", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const image = makeAttachment({
+    filename: "shot.png",
+    content_type: "image/png",
+  });
+  getAttachmentMock.mockResolvedValueOnce(image);
+  const first = renderWithI18n(
+    <QueryClientProvider client={client}>
+      <AttachmentPreviewPage attachmentId="att-1" />
+    </QueryClientProvider>,
+  );
+  await screen.findByAltText("shot.png");
+  first.unmount();
+  getAttachmentMock.mockReset();
+  let finish!: (value: Attachment) => void;
+  getAttachmentMock.mockImplementationOnce(
+    () =>
+      new Promise<Attachment>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  renderWithI18n(
+    <QueryClientProvider client={client}>
+      <AttachmentPreviewPage attachmentId="att-1" />
+    </QueryClientProvider>,
+  );
+  expect(screen.queryByAltText("shot.png")).toBeNull();
+  await waitFor(() => expect(getAttachmentMock).toHaveBeenCalledTimes(1));
+  finish({
+    ...image,
+    download_url: "https://cdn.example.test/new.png?Signature=current",
+  });
+  await waitFor(() =>
+    expect(screen.getByAltText("shot.png").getAttribute("src")).toContain(
+      "new.png",
+    ),
+  );
+  expect(getAttachmentMock).toHaveBeenCalledTimes(1);
 });

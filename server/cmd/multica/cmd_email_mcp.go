@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"net/url"
 	"os"
 	"strings"
@@ -426,9 +425,8 @@ func (s *emailMcpServer) postEmail(ctx context.Context, path string, body any, i
 		}
 		return result, nil
 	}
-	headers := make(http.Header)
-	headers.Set("Idempotency-Key", idempotencyKey)
-	if err := s.client.PostJSONWithHeaders(apiCtx, path, body, headers, &result); err != nil {
+	headers := map[string]string{"Idempotency-Key": idempotencyKey}
+	if _, err := s.client.PostJSONWithHeaders(apiCtx, path, body, headers, &result); err != nil {
 		return nil, err
 	}
 	return result, nil

@@ -3,11 +3,11 @@
   "distribution": "dunzic/multica-worker",
   "upstream": {
     "repository": "multica-ai/multica",
-    "version": "0.6.2",
-    "release_commit": "7ab92d7622ecd81d179a8d83ae2dea74835a5069",
-    "commit": "52b26900c51f759b87707b4ea35fa9f141b83b52"
+    "version": "0.13.0",
+    "release_commit": "35b54a3742bb51bdf5ffa688655367ec98044862",
+    "commit": "392ca3d8463bc1d4c2145b842563166918158403"
   },
-  "minimum_cli_version": "0.6.2",
+  "minimum_cli_version": "0.13.0",
   "required_cli_capabilities": [
     "stable_attachment_urls",
     "local-worktree-v1",

@@ -30,3 +30,20 @@ func ExpireCloudFrontCookies(signer *auth.CloudFrontSigner) func(http.Handler) h
 		})
 	}
 }
+
+// cookielessClientPlatforms are X-Client-Platform values sent by first-party
+// clients that never store cookies (server/internal/cli and
+// server/internal/daemon). Browser-based clients (web, desktop, mobile) are
+// intentionally absent: they rely on the CDN cookies to load attachments.
+var cookielessClientPlatforms = map[string]struct{}{
+	"cli":    {},
+	"daemon": {},
+}
+
+// isCookielessClient reads the header directly rather than the
+// ClientMetadata context value so the check does not depend on middleware
+// ordering.
+func isCookielessClient(r *http.Request) bool {
+	_, ok := cookielessClientPlatforms[r.Header.Get(HeaderClientPlatform)]
+	return ok
+}

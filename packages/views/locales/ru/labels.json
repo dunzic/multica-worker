@@ -1,0 +1,10 @@
+{
+  "remove_label": "Удалить метку {{name}}",
+  "resource_picker": {
+    "empty": "No labels",
+    "add": "Add labels",
+    "search": "Search labels...",
+    "no_labels": "Create labels in Settings first",
+    "no_results": "No matching labels"
+  }
+}

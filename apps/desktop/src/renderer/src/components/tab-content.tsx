@@ -10,6 +10,7 @@ import {
   registerActiveHostElement,
   registerCoordinatorQueryClient,
 } from "@/platform/tab-coordinator";
+import { initIssueViewTabs } from "@/platform/issue-view-tabs";
 
 /**
  * Renders the active tab session through THE single app router
@@ -33,7 +34,8 @@ export function TabContent() {
   const generation = useTabStore((s) => s.mountGeneration);
   const qc = useQueryClient();
 
-  // Fast Refresh can replace the Coordinator while preserving this tree's
+  initTabCoordinator();
+  initIssueViewTabs();
   // hook state. Recheck its idempotent initialization before reading the
   // router, rather than relying on a once-only useState initializer.
   initTabCoordinator();

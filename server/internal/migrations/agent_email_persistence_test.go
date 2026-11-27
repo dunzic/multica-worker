@@ -58,12 +58,25 @@ func TestAgentEmailIndexesAreConcurrentSingleStatementMigrations(t *testing.T) {
 	}
 	indexMigrations = append(indexMigrations, 605, 606, 607, 608)
 	for _, number := range indexMigrations {
-		matches, err := filepath.Glob(filepath.Join(root, migrationNumberPattern(number)+"*.up.sql"))
+		all, err := filepath.Glob(filepath.Join(root, migrationNumberPattern(number)+"*.up.sql"))
 		if err != nil {
 			t.Fatal(err)
 		}
+		// Community migrations reusing the same numeric prefix are a separate
+		// series (identity is the full stem); only the fork's email migration
+		// for this number must be a single concurrent-index statement.
+		matches := make([]string, 0, 1)
+		for _, candidate := range all {
+			base := filepath.Base(candidate)
+			prefix := migrationNumberPattern(number)
+			if strings.HasPrefix(base, prefix+"agent_email_") ||
+				strings.HasPrefix(base, prefix+"email_") ||
+				strings.HasPrefix(base, prefix+"drop_agent_email_") {
+				matches = append(matches, candidate)
+			}
+		}
 		if len(matches) != 1 {
-			t.Fatalf("migration %d: got %d files, want 1", number, len(matches))
+			t.Fatalf("migration %d: got %d fork email files, want 1", number, len(matches))
 		}
 		body, err := os.ReadFile(matches[0])
 		if err != nil {

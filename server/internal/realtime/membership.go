@@ -55,6 +55,9 @@ func (h *Hub) registerClient(client *Client) {
 	M.ActiveConnections.Add(1)
 	h.subscribe(client, ScopeWorkspace, client.workspaceID)
 	h.subscribe(client, ScopeUser, client.userID)
+	if client.workspaceID != "" && client.userID != "" {
+		h.subscribe(client, ScopeWorkspaceMember, WorkspaceMemberScopeID(client.workspaceID, client.userID))
+	}
 	slog.Info("ws client connected", "workspace_id", client.workspaceID, "user_id", client.userID, "total_clients", total)
 }
 
@@ -78,6 +81,8 @@ func (h *Hub) DisconnectMember(workspaceID, userID, memberID string) {
 }
 
 // Returns false when a removal notification is stale or cannot be verified.
+// Only confirmed removals send the target a notice; stale signals are ignored
+// and lookup failures close captured connections without a navigation notice.
 func (h *Hub) disconnectMember(job memberRemovalJob) bool {
 	member, err := checkMembership(job.checker, job.userID, job.workspaceID)
 	if err == nil && member {
@@ -119,29 +124,37 @@ func parseMemberRemoval(workspaceID string, raw []byte) (string, bool) {
 }
 
 func memberRemovalCandidate(raw []byte) bool {
+	// Require an event prefix, not the actor_type value "member" attached to
+	// ordinary comments and issue updates. A separator escape starts with '\'.
 	// An escaped "member" prefix must contain \u006* (m/e/b) or \u0072
 	// (r). HTML and line-separator escapes in ordinary content do not qualify.
-	return bytes.Contains(raw, []byte("member")) ||
+	return bytes.Contains(raw, []byte("member:")) || bytes.Contains(raw, []byte(`member\`)) ||
 		bytes.Contains(raw, []byte(`\u006`)) || bytes.Contains(raw, []byte(`\u0072`))
 }
 
 func (h *Hub) stopClient(client *Client, notice []byte, deadline time.Time) {
-	client.stopped.Store(true)
+	firstStop := !client.stopped.Swap(true)
+	// Write the removal notice before removeClient closes client.send: closing
+	// send wakes writePump, which acquires writeMu and calls defer conn.Close()
+	// on return, racing with both TryLock() and WriteMessage() here.
+	if client.conn != nil {
+		if firstStop && len(notice) != 0 && time.Now().Before(deadline) && client.writeMu.TryLock() {
+			client.conn.SetWriteDeadline(deadline)
+			_ = client.conn.WriteMessage(websocket.TextMessage, notice)
+			_ = client.conn.WriteMessage(
+				websocket.CloseMessage,
+				websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""),
+			)
+			client.writeMu.Unlock()
+		}
+		client.conn.Close()
+	}
 	h.removeClient(client)
 	client.closeSend() // a writer may stop before registration completes
 	for range client.send {
 		// Discard queued content, including frames whose writer is doing a
 		// membership lookup concurrently. The writer also checks stopped.
 	}
-	if client.conn == nil {
-		return
-	}
-	if len(notice) != 0 && time.Now().Before(deadline) && client.writeMu.TryLock() {
-		client.conn.SetWriteDeadline(deadline)
-		_ = client.conn.WriteMessage(websocket.TextMessage, notice)
-		client.writeMu.Unlock()
-	}
-	client.conn.Close()
 }
 
 // Capture the bounded batch BEFORE querying membership. A successful lookup

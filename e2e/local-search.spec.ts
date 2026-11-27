@@ -1,12 +1,12 @@
 import { expect, test, type Page, type Response } from "@playwright/test";
 import { TestApiClient } from "./fixtures";
-import { createTestApi, loginAsDefault, openWorkspaceMenu } from "./helpers";
+import { createTestApi, loginAsDefault, openAccountMenu } from "./helpers";
 
 // Web search answers from the local search index once it has synced
 // (MUL-7754): results match server search, follow writes made elsewhere, and
 // no server search request is sent while typing.
 
-const SEARCH_PLACEHOLDER = "Type a command or search...";
+const SEARCH_PLACEHOLDER = "Search, or type what needs doing...";
 
 function isSearchIndexChanges(res: Response): boolean {
   return res.url().includes("/api/search-index/changes") && res.ok();
@@ -110,8 +110,8 @@ test.describe("Local search index", () => {
     await synced;
     await expect.poll(() => searchIndexDatabases(page)).toHaveLength(1);
 
-    await openWorkspaceMenu(page);
-    await page.getByRole("menuitem", { name: "Log out" }).click();
+    await openAccountMenu(page);
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
     await page.waitForURL("**/login", { timeout: 10_000, waitUntil: "domcontentloaded" });
 
     await expect.poll(() => searchIndexDatabases(page)).toEqual([]);

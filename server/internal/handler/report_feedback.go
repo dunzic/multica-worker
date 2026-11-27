@@ -169,7 +169,7 @@ func (h *Handler) withReportWrite(w http.ResponseWriter, r *http.Request, att db
 				issueID = comment.IssueID
 			}
 			if issueID.Valid {
-				if _, err := q.LockIssueForAttachmentWrite(r.Context(), db.LockIssueForAttachmentWriteParams{ID: issueID, WorkspaceID: att.WorkspaceID}); err != nil {
+				if _, err := q.LockIssueForWrite(r.Context(), db.LockIssueForWriteParams{ID: issueID, WorkspaceID: att.WorkspaceID}); err != nil {
 					return db.Attachment{}, err
 				}
 			}

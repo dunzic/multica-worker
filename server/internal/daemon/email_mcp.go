@@ -28,10 +28,10 @@ func providerSupportsBuiltinEmailMCP(provider string) bool {
 	}
 }
 
-func buildBuiltinEmailMCPConfig(provider string, raw json.RawMessage, command string) (json.RawMessage, error) {
+func buildBuiltinEmailMCPConfig(provider, cliVersion string, raw json.RawMessage, command string) (json.RawMessage, error) {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
-		runtimeServers, supported, err := loadRuntimeMcpServerConfigs(provider)
+		runtimeServers, supported, err := loadRuntimeMcpServerConfigs(provider, cliVersion)
 		if err != nil {
 			return nil, err
 		}

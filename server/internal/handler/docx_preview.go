@@ -9,6 +9,8 @@ import (
 	"strings"
 )
 
+const maxPreviewTextSize = 2 << 20
+
 func isDocxPreviewable(contentType, filename string) bool {
 	return strings.EqualFold(strings.TrimSpace(strings.Split(contentType, ";")[0]), "application/vnd.openxmlformats-officedocument.wordprocessingml.document") || strings.HasSuffix(strings.ToLower(filename), ".docx")
 }

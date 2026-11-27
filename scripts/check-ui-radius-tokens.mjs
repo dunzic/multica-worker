@@ -6,12 +6,14 @@
  * bypassing our `--radius-*` scale. Fixed arbitrary lengths create the same
  * drift. The few 2–3px data-visualization marks below are intentional
  * micro-geometry, not product surfaces, and are allowlisted by exact file so
- * the exception cannot spread silently.
+ * the exception cannot spread silently. The landing page's phone mockup is
+ * the one other exception: its status-bar glyphs and its hardware frame copy
+ * a device's geometry, which no product radius describes.
  *
  * Run: node scripts/check-ui-radius-tokens.mjs
  */
 
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
@@ -157,4 +159,4 @@ function main() {
   console.log(`UI radius tokens clean (${files.length} source files checked).`);
 }
 
-if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) main();

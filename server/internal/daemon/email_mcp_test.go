@@ -68,7 +68,7 @@ func TestBuildBuiltinEmailMCPConfigPreservesRuntimeServersInStrictMode(t *testin
 		t.Fatal(err)
 	}
 
-	got, err := buildBuiltinEmailMCPConfig("claude", nil, "/usr/local/bin/multica")
+	got, err := buildBuiltinEmailMCPConfig("claude", "", nil, "/usr/local/bin/multica")
 	if err != nil {
 		t.Fatal(err)
 	}

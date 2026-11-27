@@ -30,10 +30,11 @@
 
 import { useCallback, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@multica/ui/icons";
 import { api } from "@multica/core/api";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { paths } from "@multica/core/paths";
+import { getPreviewKind } from "../editor/utils/preview";
 import { useNavigation } from "../navigation";
 import { useT } from "../i18n";
 import { useRestoredViewState, useViewStateWriter } from "../platform";
@@ -64,6 +65,9 @@ export function AttachmentPreviewPage({
   const { t } = useT("editor");
   const wsId = useWorkspaceId();
   const { replace } = useNavigation();
+  // Resolve the owning workspace before any metadata or content is fetched:
+  // a copied link may belong to another workspace, and the record's signed
+  // URLs are only valid against that workspace's headers.
   const location = useQuery({
     queryKey: ["attachment-preview-location", wsId, attachmentId] as const,
     queryFn: ({ signal }) => api.resolveAttachmentPreview(attachmentId, signal),
@@ -87,18 +91,22 @@ export function AttachmentPreviewPage({
     queryKey: ["attachment-preview-page", wsId, attachmentId] as const,
     queryFn: ({ signal }) => api.getAttachment(attachmentId, signal),
     enabled: inOwningWorkspace,
-    // The record carries signed media URLs. Refetching would re-sign them and
-    // reload a playing video or an open PDF under the reader; one fetch per
-    // page view is enough.
-    staleTime: 0,
-    gcTime: 0,
+    // Images authenticate once per page open; loaded streams stay stable.
+    staleTime: Infinity,
+    refetchOnMount: (query) =>
+      query.state.data && getPreviewKind(
+        query.state.data.content_type, query.state.data.filename,
+      ) === "image" ? "always" : false,
     refetchOnWindowFocus: false,
     retry: false,
   });
-  const attachment = inOwningWorkspace && query.data?.id ? query.data : null;
+  const attachment = inOwningWorkspace && query.data?.id === attachmentId ? query.data : null;
+  const isImage = attachment &&
+    getPreviewKind(attachment.content_type, attachment.filename) === "image";
+  const imagePending = isImage && query.fetchStatus !== "idle";
 
-  // Set document.title so desktop's MutationObserver-based tab title picks
-  // up the filename. Web shows the same string in the browser tab.
+  // Web shows this in the browser tab; on desktop it refines the window title
+  // when the URL carries no `?name=` filename.
   const title = attachment?.filename || filename;
   useEffect(() => {
     if (title) document.title = title;
@@ -111,10 +119,11 @@ export function AttachmentPreviewPage({
     [writeViewState],
   );
 
-  if (attachment) {
+  if (attachment && !(isImage && (imagePending || query.isError))) {
     return (
       <AttachmentPreviewStandalone
         attachment={attachment}
+        currentImageMetadata={isImage ? attachment : undefined}
         renderHtmlFrame={renderPageHtmlFrame}
         initialHtmlAddress={normalizeHtmlPreviewAddress(
           restoredAddress ?? initialAddress ?? "",
@@ -124,9 +133,12 @@ export function AttachmentPreviewPage({
     );
   }
 
+  const pending =
+    location.isPending ||
+    (inOwningWorkspace && (query.isPending || imagePending));
   return (
     <div className="dark flex h-full w-full items-center justify-center gap-2 bg-black/95 px-4 text-body text-muted-foreground">
-      {location.isPending || (!!owner && !inOwningWorkspace) || (inOwningWorkspace && query.isPending) ? (
+      {pending ? (
         <>
           <Loader2 className="size-4 animate-spin" />
           {t(($) => $.attachment.preview_loading)}
