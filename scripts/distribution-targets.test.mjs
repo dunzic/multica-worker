@@ -33,7 +33,7 @@ test("installation and updates never select community release assets", () => {
     "server/internal/cli/update.go",
     "apps/desktop/src/main/cli-bootstrap.ts",
     "packages/views/common/cli-install-command.tsx",
-    "packages/views/layout/help-launcher.tsx",
+    "packages/views/layout/help-links.ts",
     "apps/web/features/landing/utils/github-release.ts",
     "apps/web/app/(landing)/download/download-client.tsx",
     "apps/desktop/src/renderer/src/components/update-notification.tsx",

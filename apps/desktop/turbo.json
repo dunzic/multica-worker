@@ -1,0 +1,9 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      // cli-bootstrap.test.ts imports the released compatibility baseline.
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/server/internal/buildinfo/distribution.json"]
+    }
+  }
+}

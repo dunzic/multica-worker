@@ -37,8 +37,6 @@
     "apps/web/features/landing/i18n/zh.ts",
     "apps/web/features/landing/i18n/ja.ts",
     "apps/web/features/landing/i18n/ko.ts",
-    "apps/web/features/landing/i18n/site-*.ts",
-    "apps/web/features/landing/site/cloud-page.tsx",
     "packages/core/ai-traffic/**",
     "SELF_HOSTING_AI.md",
     ".vercelignore",
@@ -54,6 +52,9 @@
   ],
   "backend": [
     "server/**",
+    "deploy/helm/multica/**",
+    "scripts/dev-env.sh",
+    "e2e/hr-batch-resumes-live.spec.ts",
     "packages/core/runtimes/cli-version.ts",
     "packages/core/types/inbox.ts",
     ".multica/environments.toml",
