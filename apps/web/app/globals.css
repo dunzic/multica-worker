@@ -7,7 +7,6 @@
 @import "../../../packages/ui/styles/base.css";
 @import "../../../packages/ui/styles/fact-brand.css";
 @import "./custom.css";
-@import "./landing.css";
 
 /* The marketing site is light-only: `.landing-light` re-declares the tokens
    (custom.css), and `dark:` utilities inside it must not fire either. The

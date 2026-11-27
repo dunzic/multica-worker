@@ -29,10 +29,10 @@ describe("FACT landing", () => {
     expect(screen.queryByText(/53k|free trial|won’t be human/i)).not.toBeInTheDocument();
   });
 
-  it("keeps login and download local, with an explicit fork attribution", () => {
+  it("keeps login local, with an explicit fork attribution", () => {
     renderLanding();
     for (const link of screen.getAllByRole("link", { name: "登录工作台" })) expect(link).toHaveAttribute("href", "/login");
-    expect(screen.getByRole("link", { name: "下载客户端" })).toHaveAttribute("href", "/download");
+    expect(screen.queryByRole("link", { name: "下载客户端" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "基于 Multica 构建" })).toHaveAttribute("href", "https://github.com/dunzic/multica-worker");
   });
 

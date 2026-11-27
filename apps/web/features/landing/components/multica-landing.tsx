@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Globe2 } from "lucide-react";
+import { ArrowRight, Globe2 } from "@multica/ui/icons";
 import { useAuthStore } from "@multica/core/auth";
 import { FactWordmark } from "@multica/ui/components/common/fact-wordmark";
 import { FactCollaborationVisual, useFactPrinciples } from "@multica/views/auth";

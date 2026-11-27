@@ -12,8 +12,11 @@ export const localeLabels: Record<Locale, string> = {
   ko: "\ud55c\uad6d\uc5b4",
   ja: "\u65e5\u672c\u8a9e",
   // The landing dictionary has no French variant yet, so `locales` above still
-  // offers four languages; this label only satisfies the Record type.
+  // offers four languages; these labels only satisfy the Record type.
   fr: "FR",
+  es: "ES",
+  ru: "RU",
+  "zh-Hant": "\u7e41\u4e2d",
 };
 
 export function toLandingDictionaryLocale(

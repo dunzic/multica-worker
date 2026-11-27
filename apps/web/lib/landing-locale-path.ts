@@ -26,20 +26,12 @@ export const HREFLANG: Record<LandingPathLocale, string> = { en: "en", "zh-Hans"
 /** First path segments served by `app/(landing)`, besides the root. */
 export const LANDING_ROUTES: ReadonlySet<string> = new Set([
   "about",
-  "blog",
-  "careers",
   "changelog",
   "contact-sales",
-  "customers",
   "download",
   "homepage",
   "licensing",
-  "press",
-  "pricing",
   "privacy",
-  "product",
-  "security",
-  "solutions",
   "usecases",
 ]);
 

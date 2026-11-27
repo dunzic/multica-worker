@@ -103,9 +103,6 @@
       "entry": ["eslint.config.mjs"]
     },
 
-    "packages/plugin-sdk": {
-      "entry": ["eslint.config.mjs"]
-    },
     "packages/eslint-config": {},
     "packages/tsconfig": {},
     "packages/vitest-setup": {}

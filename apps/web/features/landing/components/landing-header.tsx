@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import { Menu, X } from "@multica/ui/icons";
 import { MulticaIcon } from "@multica/ui/components/common/multica-icon";
 import { cn } from "@multica/ui/lib/utils";
 import { useAuthStore } from "@multica/core/auth";
@@ -47,7 +47,6 @@ export function LandingHeader({
                 "size-5",
                 variant === "dark" ? "text-white" : "text-[#0a0d12]",
               )}
-              noSpin
             />
             <span
               className={cn(
