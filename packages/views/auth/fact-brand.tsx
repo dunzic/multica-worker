@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowDown, Files, Bot, UserRoundCheck } from "lucide-react";
+import { ArrowDown, Bot, Files, UserRoundCheck } from "@multica/ui/icons";
 import { FactWordmark } from "@multica/ui/components/common/fact-wordmark";
 import { useT } from "../i18n";
 

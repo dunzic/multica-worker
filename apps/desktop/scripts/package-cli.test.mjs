@@ -62,26 +62,20 @@ it("allows development without a CLI but refuses to package that target", () => 
 
   const result = runScript("package.mjs", ["--win", "--x64"]);
   expect(result.status).toBe(1);
-  expect(result.stderr).toContain("Packaging Windows x64 requires a bundled CLI");
+  expect(result.stderr).toContain("Go is required to build a fresh bundled CLI");
   expect(result.stderr).not.toContain("at main (");
   expect(readFileSync(marker, "utf8")).toBe("");
   expect(readFileSync(voiceMarker, "utf8")).toBe("");
 });
 
-it("packages the available x64 CLI and stops before the missing arm64 target", () => {
+it("refuses every target without a fresh Go-built CLI", () => {
   const prebuilt = join(root, "server", "bin", "windows-amd64");
   mkdirSync(prebuilt, { recursive: true });
   writeFileSync(join(prebuilt, "multica.exe"), "x64 fixture");
 
   const result = runScript("package.mjs", ["--win", "--x64", "--arm64"]);
   expect(result.status).toBe(1);
-  expect(result.stderr).toContain("Packaging Windows arm64 requires a bundled CLI");
-  const calls = readFileSync(marker, "utf8").trim().split(/\r?\n/);
-  expect(calls).toHaveLength(1);
-  expect(calls[0].split(" ")).toContain("--x64");
-  expect(calls[0]).not.toContain("--arm64");
-  const voiceCalls = readFileSync(voiceMarker, "utf8").trim().split(/\r?\n/).map(line => JSON.parse(line));
-  expect(voiceCalls).toEqual([
-    ["--target-platform", "win32", "--target-arch", "x64", "--required"],
-  ]);
+  expect(result.stderr).toContain("Go is required to build a fresh bundled CLI");
+  expect(readFileSync(marker, "utf8")).toBe("");
+  expect(readFileSync(voiceMarker, "utf8")).toBe("");
 });

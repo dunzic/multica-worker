@@ -14,7 +14,7 @@ const ctx = vi.hoisted(() => ({
   report: {} as unknown,
 }));
 
-vi.mock("electron", () => ({ app: { getPath: () => ctx.userData } }));
+vi.mock("electron", () => ({ app: { getPath: () => ctx.userData }, net: { fetch: (url: string, options?: RequestInit) => fetch(url, options) } }));
 vi.mock("child_process", () => ({ execFile: ctx.execFile }));
 vi.mock("fs/promises", async (importOriginal) => {
   const fs = await importOriginal<typeof import("node:fs/promises")>();

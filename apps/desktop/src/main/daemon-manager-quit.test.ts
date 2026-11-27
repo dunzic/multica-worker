@@ -42,6 +42,7 @@ vi.mock("fs/promises", async (original) => ({
   }),
   writeFile: vi.fn(), mkdir: vi.fn(),
 }));
+vi.mock("./cli-compatibility", () => ({ probeCompatibleCli: vi.fn(async () => "0.13.1") }));
 vi.mock("./cli-bootstrap", () => ({ ensureManagedCli: context.install, managedCliPath: () => "/test/managed/multica" }));
 vi.mock("./daemon-port", () => ({ probeProfileHealth: context.health, readDaemonPortRecord: context.readPort }));
 
@@ -88,7 +89,7 @@ describe("desktop quit uses the CLI lifecycle", () => {
     context.health.mockResolvedValue({ status: "running", active_task_count: 1 });
     context.dialog.mockReset().mockResolvedValue({ response: 1 });
     context.exec.mockImplementation((_bin: string, args: string[], _options: unknown, callback: (error: Error | null, output?: string) => void) => {
-      if (args[0] === "version") callback(null, '{"version":"test"}');
+      if (args[0] === "version") callback(null, '{"version":"0.13.1"}');
       else if (args[1] === "start" && context.holdStart) context.finishStart = () => callback(null);
       else if (args[1] === "stop") context.finishStop = (error) => callback(error ?? null);
       else callback(null);

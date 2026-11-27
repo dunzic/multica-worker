@@ -6,7 +6,7 @@ const ctx = vi.hoisted(() => ({ execFile: vi.fn() }));
 vi.mock("child_process", () => ({ execFile: ctx.execFile }));
 import { probeCompatibleCli } from "./cli-compatibility";
 
-function respond(version = "v0.6.3") {
+function respond(version = "v0.13.1") {
   ctx.execFile.mockImplementation((_file, _args, _options, callback) => callback(null, JSON.stringify({
     version, build_commit: "a".repeat(40), distribution: baseline,
     capabilities: baseline.required_cli_capabilities,
@@ -18,19 +18,19 @@ describe("CLI compatibility probe wiring", () => {
 
   it("probes version metadata only and returns the actual version", async () => {
     respond();
-    await expect(probeCompatibleCli("/test/multica")).resolves.toBe("v0.6.3");
+    await expect(probeCompatibleCli("/test/multica")).resolves.toBe("v0.13.1");
     expect(ctx.execFile).toHaveBeenCalledWith("/test/multica", ["version", "--output", "json"],
       { timeout: 5_000 }, expect.any(Function));
   });
 
   it("allows only the matching bundled development build", async () => {
-    respond("v0.6.2-135-g73be2734f-dirty");
+    respond("v0.13.0-3-g73be2734f-dirty");
     await expect(probeCompatibleCli("/test/bundled", {
-      bundledDesktopVersion: "0.6.2-135-g73be2734f-dirty",
-    })).resolves.toBe("v0.6.2-135-g73be2734f-dirty");
+      bundledDesktopVersion: "0.13.0-3-g73be2734f-dirty",
+    })).resolves.toBe("v0.13.0-3-g73be2734f-dirty");
     await expect(probeCompatibleCli("/test/managed")).rejects.toThrow();
     await expect(probeCompatibleCli("/test/bundled", {
-      bundledDesktopVersion: "0.6.2-136-g111111111-dirty",
+      bundledDesktopVersion: "0.13.0-4-g111111111-dirty",
     })).rejects.toThrow("does not match");
   });
 

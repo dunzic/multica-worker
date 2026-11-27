@@ -1673,6 +1673,7 @@ export function useRealtimeSync(
             authStore.getState().user?.id === subscribedUserId) {
           onToast?.("You were removed from this workspace", "info");
           if (typeof window !== "undefined") {
+            // eslint-disable-next-line no-restricted-syntax -- in-app path, not an external URL; core has no router to hand it to
             window.location.assign(resolvePostAuthDestination(wsList, hasOnboardedRef.current));
           }
         }

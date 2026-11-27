@@ -8,7 +8,7 @@ vi.mock("electron", () => ({
   app: { getPath: () => tmpdir() },
 }));
 
-import { loadRuntimeConfig } from "./runtime-config-loader";
+import { loadRuntimeConfig, saveRuntimeConfig } from "./runtime-config-loader";
 
 describe("loadRuntimeConfig", () => {
   it("uses dev env and ignores desktop.json during electron-vite dev", async () => {

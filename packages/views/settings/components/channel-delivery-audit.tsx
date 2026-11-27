@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, CircleAlert, Loader2, MessageSquareReply } from "lucide-react";
+import { CheckCircle2, CircleAlert, Loader2, MessageSquareReply } from "@multica/ui/icons";
 import { Badge } from "@multica/ui/components/ui/badge";
 import { Label } from "@multica/ui/components/ui/label";
 import {

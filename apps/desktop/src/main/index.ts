@@ -8,11 +8,11 @@ import {
   Notification,
   screen,
 } from "electron";
+import { execFileSync } from "node:child_process";
 import { homedir } from "os";
 import { join } from "path";
 import { pathToFileURL } from "url";
 import { electronApp, optimizer, is } from "@electron-toolkit/utils";
-import fixPath from "fix-path";
 import { createElectronBusyInstallPrompt, setupAutoUpdater } from "./updater";
 import { getEffectiveDialogLocale, setAppDialogLocale } from "./dialog-locale";
 import {
@@ -925,6 +925,34 @@ if (!gotTheLock) {
     // blocking error and must not silently fall back to the cloud defaults.
     ipcMain.on("runtime-config:get", (event) => {
       event.returnValue = runtimeConfigResult;
+    });
+
+    ipcMain.handle("runtime-config:set-target", async (event, input: unknown) => {
+      const sourceWindow = BrowserWindow.fromWebContents(event.sender);
+      if (!sourceWindow || !mainWindows.has(sourceWindow)) {
+        return { ok: false, message: "Only the main window can change the deployment target" } as const;
+      }
+      if (is.dev) {
+        return {
+          ok: false,
+          message: "Packaged Desktop target configuration is unavailable in development mode",
+        } as const;
+      }
+
+      try {
+        const config = await saveRuntimeConfig(input);
+        runtimeConfigResult = { ok: true, config };
+        setTimeout(() => {
+          app.relaunch();
+          app.exit(0);
+        }, 150);
+        return { ok: true } as const;
+      } catch (err) {
+        return {
+          ok: false,
+          message: err instanceof Error ? err.message : String(err),
+        } as const;
+      }
     });
 
     installDevToolbarToggle({

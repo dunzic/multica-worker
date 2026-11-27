@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, CircleSlash2, Loader2, PauseCircle, PlayCircle, Plus, RefreshCw, Repeat2, ShieldAlert, Unplug } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CirclePause, CirclePlay, CircleSlash, Loader2, Plus, RefreshCw, Repeat2, ShieldAlert, Unplug } from "@multica/ui/icons";
 import { Badge } from "@multica/ui/components/ui/badge";
 import { Button } from "@multica/ui/components/ui/button";
 import { Input } from "@multica/ui/components/ui/input";
@@ -869,7 +869,7 @@ export function RoleSourcesTab() {
             <div className="p-4 text-caption text-destructive">{t(($) => $.role_sources.load_failed)}</div>
           ) : !sources.data?.length ? (
             <div className="p-6 text-center">
-              <CircleSlash2 className="mx-auto h-5 w-5 text-muted-foreground" />
+              <CircleSlash className="mx-auto h-5 w-5 text-muted-foreground" />
               <p className="mt-2 text-body font-medium">{t(($) => $.role_sources.empty)}</p>
               <p className="mt-1 text-caption text-muted-foreground">{t(($) => $.role_sources.empty_hint)}</p>
             </div>
@@ -930,14 +930,14 @@ export function RoleSourcesTab() {
                   <div className="flex flex-wrap gap-2">
                     {selected.state === "registered" || selected.state === "active" || selected.state === "error" ? (
                       <Button variant="outline" size="sm" onClick={() => setPendingAction("pause")}>
-                        <PauseCircle className="h-4 w-4" />
+                        <CirclePause className="h-4 w-4" />
                         {t(($) => $.role_sources.pause)}
                       </Button>
                     ) : null}
                     {selected.state === "paused" ? (
                       <>
                         <Button variant="outline" size="sm" onClick={() => setPendingAction("resume")}>
-                          <PlayCircle className="h-4 w-4" />
+                          <CirclePlay className="h-4 w-4" />
                           {t(($) => $.role_sources.resume)}
                         </Button>
                         <Button variant="destructive" size="sm" onClick={() => setPendingAction("detach")}>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@multica/ui/icons";
 import { api, OfficePreviewError } from "@multica/core/api";
 import type { Attachment } from "@multica/core/types";
 import { Button } from "@multica/ui/components/ui/button";

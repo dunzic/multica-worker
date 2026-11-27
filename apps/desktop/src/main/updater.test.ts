@@ -83,8 +83,8 @@ import { updaterPreferencesPath } from "./updater-preferences";
 
 describe("owned desktop update source", () => {
   it("rejects a version below the recorded baseline without weakening the platform gate", async () => {
-    const info = { version: "0.6.3", files: [], path: "test", sha512: "test", releaseDate: "2026-10-16" };
-    expect(() => autoUpdater.isUpdateSupported({ ...info, version: "0.6.2-rc.1" })).toThrow("below");
+    const info = { version: "0.13.1", files: [], path: "test", sha512: "test", releaseDate: "2026-10-16" };
+    expect(() => autoUpdater.isUpdateSupported({ ...info, version: "0.12.9" })).toThrow("below");
     ctx.platformSupportsUpdate.mockReturnValueOnce(false);
     await expect(Promise.resolve(autoUpdater.isUpdateSupported(info))).resolves.toBe(false);
     expect(ctx.platformSupportsUpdate).toHaveBeenCalledWith(info);
@@ -312,7 +312,7 @@ describe("setupAutoUpdater", () => {
 
   it("does not replace a local development package with a public release", async () => {
     ctx.getVersion.mockReturnValue("0.6.2-135-g73be2734f-dirty");
-    setupAutoUpdater(() => null);
+    setupAutoUpdater(() => []);
     await invokeIpc("updater:get-preferences");
     await vi.advanceTimersByTimeAsync(5_000);
     expect(ctx.checkForUpdates).not.toHaveBeenCalled();
@@ -322,8 +322,8 @@ describe("setupAutoUpdater", () => {
 
   it("reports a release lookup failure instead of claiming the installation is up to date", async () => {
     ctx.checkForUpdates.mockRejectedValueOnce(new Error("No published release"));
-    setupAutoUpdater(() => null);
-    await expect(invokeIpc("updater:check")).resolves.toEqual({ ok: false, error: "No published release" });
+    setupAutoUpdater(() => []);
+    await expect(invokeIpc("updater:check")).resolves.toMatchObject({ ok: false, error: "Unable to check for updates. Please try again later." });
   });
 
   it("forwards update progress to a live renderer", () => {

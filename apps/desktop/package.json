@@ -3,7 +3,7 @@
   "productName": "Multica",
   "version": "0.13.0",
   "private": true,
-  "description": "Multica Desktop — native desktop client for the Multica platform.",
+  "description": "Multica Desktop \u2014 native desktop client for the Multica platform.",
   "homepage": "https://workers.turingomni.com",
   "repository": {
     "type": "git",
@@ -50,8 +50,6 @@
     "@multica/views": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "electron-updater": "^6.8.3",
-    "lucide-react": "catalog:",
-    "fix-path": "^5.0.0",
     "motion": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

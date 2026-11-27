@@ -33,8 +33,8 @@ vi.mock("./use-download-attachment", () => ({
   useDownloadAttachment: () => downloadMock,
 }));
 
-vi.mock("../navigation", () => ({
-  useNavigation: () => ({
+vi.mock("../navigation", () => {
+  const nav = () => ({
     push: vi.fn(),
     replace: vi.fn(),
     back: vi.fn(),
@@ -42,8 +42,9 @@ vi.mock("../navigation", () => ({
     searchParams: new URLSearchParams(),
     hash: "",
     getShareableUrl: (p: string) => `https://app.example${p}`,
-  }),
-}));
+  });
+  return { useNavigation: nav, useOptionalNavigation: nav };
+});
 
 vi.mock("./readonly-content", () => ({
   ReadonlyContent: () => null,

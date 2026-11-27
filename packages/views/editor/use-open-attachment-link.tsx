@@ -139,7 +139,7 @@ export function useOpenAttachmentLink(
       // The link names this file: if it fails to load, stay on it and say so
       // rather than showing the reader a different one.
       if (openAt(attachmentId, { stayOnError: true })) return;
-      let record: Attachment;
+      let record: Attachment | undefined;
       try {
         // Fresh metadata: the record carries the content type the viewer
         // dispatches on and a newly signed URL to play from. Resolved by the
@@ -150,7 +150,7 @@ export function useOpenAttachmentLink(
         toast.error(t(($) => $.attachment.download_failed));
         return;
       }
-      if (record.id && tryOpen({ kind: "full", attachment: record })) return;
+      if (record?.id && tryOpen({ kind: "full", attachment: record })) return;
       await download(attachmentId);
     },
     [openAt, tryOpen, download, t],

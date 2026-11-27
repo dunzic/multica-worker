@@ -12,7 +12,6 @@ import {
   Lock,
   MessagesSquare,
   Network,
-  Plug,
   Mic,
   Palette,
   Search,
@@ -54,7 +53,6 @@ import { PropertiesTab } from "./properties-tab";
 import { QuickActionsTab } from "./quick-actions-tab";
 import { KeyboardShortcutsTab } from "./keyboard-shortcuts-tab";
 import { localVoiceAPI } from "../../platform/local-voice";
-import { useComposioAvailable } from "../../common/use-composio-available";
 import { VoiceInputTab } from "./voice-input-tab";
 import { PluginsTab } from "./plugins-tab";
 import { McpTab } from "./mcp-tab";
@@ -147,7 +145,6 @@ export function SettingsPage({ extraDeviceTabs = [] }: SettingsPageProps = {}) {
   const roleSourceSyncEnabled = useFeatureEnabled("role_source_sync", false);
   const roleSourceScanEnabled = useFeatureEnabled("role_source_scan", false);
   const roleSourcesEnabled = roleSourceSyncEnabled && roleSourceScanEnabled;
-  const appsAvailable = useComposioAvailable();
   const voiceInputAvailable = localVoiceAPI() !== undefined;
   const entry = (
     value: string,

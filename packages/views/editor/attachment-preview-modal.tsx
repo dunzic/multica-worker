@@ -64,7 +64,7 @@ import {
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@multica/core/appearance";
-import { TableProperties } from "lucide-react";
+import { Table2 } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { toast } from "sonner";
 import {
@@ -1101,7 +1101,7 @@ function PreviewPanel({
               showLabel
               onClick={() => setFeedbackChoice({ id: state.attachmentId ?? "", open: !feedbackOpen })}
             >
-              <TableProperties className="size-4" />
+              <Table2 className="size-4" />
             </ChromeButton>
           )}
           {/* Standalone preview keeps the original gate — no controls until

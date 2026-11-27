@@ -27,7 +27,7 @@ autoUpdater.autoDownload = true;
 autoUpdater.autoInstallOnAppQuit = true;
 
 interface SourceConfigurableUpdater {
-  setFeedURL(options: { provider: "github"; owner: string; repo: string }): void;
+  setFeedURL?(options: { provider: "github"; owner: string; repo: string }): void;
   channel: string | null;
   allowDowngrade: boolean;
   allowPrerelease: boolean;
@@ -41,7 +41,7 @@ export function configureUpdateSource(
   platform: NodeJS.Platform = process.platform,
   arch: string = process.arch,
 ): void {
-  updater.setFeedURL({
+  updater.setFeedURL?.({
     provider: "github",
     owner: "dunzic",
     repo: "multica-worker",
@@ -82,43 +82,26 @@ if (process.platform === "win32" && process.arch === "arm64") {
 interface ChannelConfigurableUpdater {
   channel: string | null;
   allowDowngrade: boolean;
-  allowPrerelease: boolean;
 }
 
-export function configureUpdateSource(
-  updater: SourceConfigurableUpdater,
+export function configureMacX64UpdateChannel(
+  updater: ChannelConfigurableUpdater,
   platform: NodeJS.Platform = process.platform,
   arch: string = process.arch,
 ): void {
-  // Runtime and packaging must both select the owned fork. An upstream
-  // app-update.yml must never replace this fork's customized application.
-  updater.setFeedURL({
-    provider: "github",
-    owner: "dunzic",
-    repo: "multica-worker",
-  });
+  if (platform !== "darwin" || arch !== "x64") return;
 
-  // Keep these architecture feeds aligned with scripts/package.mjs.
-  if (platform === "win32" && arch === "arm64") {
-    updater.channel = "latest-arm64";
-  } else if (platform === "darwin" && arch === "x64") {
-    updater.channel = "latest-x64";
-  }
-  // Setting a channel enables allowDowngrade in electron-updater. CPU
-  // selection is not permission to replace a newer build with an older one.
+  // AppUpdater.channel enables allowDowngrade as a side effect. This channel
+  // isolates a CPU architecture, not a release train, so preserve normal
+  // monotonic version behavior after selecting the architecture feed.
+  updater.channel = "latest-x64";
   updater.allowDowngrade = false;
-  updater.allowPrerelease = false;
 }
 
-configureUpdateSource(autoUpdater);
-
-// Preserve electron-updater's OS support gate. Reject incompatible metadata
-// before its automatic download, not after an update-available event.
-const platformSupportsUpdate = autoUpdater.isUpdateSupported;
-autoUpdater.isUpdateSupported = (info) => {
-  requireReleaseVersion(info.version, baseline);
-  return platformSupportsUpdate(info);
-};
+// electron-builder does not architecture-suffix macOS update metadata.
+// package.mjs publishes macOS x64 as `latest-x64-mac.yml`; the established
+// arm64 feed and runtime path remain unchanged.
+configureMacX64UpdateChannel(autoUpdater);
 
 const STARTUP_CHECK_DELAY_MS = 5_000;
 const PERIODIC_CHECK_INTERVAL_MS = 60 * 60 * 1000; // 1 hour
@@ -528,9 +511,14 @@ export function setupAutoUpdater(
       };
     } catch (err) {
       console.error("Manual update check failed:", err);
+      // A local development package must say why it cannot update instead of
+      // the generic transient-failure copy; every other failure stays generic.
+      const developmentBuild = err instanceof Error && /Local development builds/.test(err.message);
       return {
         ok: false,
-        error: "Unable to check for updates. Please try again later.",
+        error: developmentBuild
+          ? err.message
+          : "Unable to check for updates. Please try again later.",
         reason: classifyUpdaterError(err),
       };
     }

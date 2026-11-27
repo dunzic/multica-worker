@@ -64,6 +64,7 @@ vi.mock("./updater-preferences", () => ({
   saveUpdaterPreferences: vi.fn(),
 }));
 
+vi.mock("./cli-compatibility", () => ({ probeCompatibleCli: vi.fn(async () => "0.13.1") }));
 vi.mock("./cli-bootstrap", () => ({
   managedCliPath: () => "/review-only/managed-cli",
   ensureManagedCli: vi.fn(async () => "/review-only/managed-cli"),
@@ -101,7 +102,7 @@ vi.mock("child_process", () => ({
       cb(null, "");
     } else if (args[0] === "daemon" && args[1] === "start") {
       ctx.starts++;
-      ctx.health = { status: "starting", pid: 4343, active_task_count: 0, cli_version: "0.7.0" };
+      ctx.health = { status: "starting", pid: 4343, active_task_count: 0, cli_version: "0.13.1" };
       if (ctx.holdStart) ctx.finishStart = () => cb(null, "");
       else cb(null, "");
     } else cb(null, "");
@@ -160,7 +161,7 @@ beforeEach(() => {
   ctx.processAlive = true;
   ctx.holdStart = false;
   ctx.finishStart = null;
-  ctx.health = { status: "running", pid: 4242, active_task_count: 0, cli_version: "0.7.0" };
+  ctx.health = { status: "running", pid: 4242, active_task_count: 0, cli_version: "0.13.1" };
   ctx.quit.mockReset().mockImplementation(emitQuit);
   ctx.install.mockReset();
   // Never probe or signal a real process.

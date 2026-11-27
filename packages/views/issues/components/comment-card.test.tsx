@@ -19,8 +19,8 @@ vi.mock("@multica/core/api", () => ({
 // The attachment viewer reads useNavigation() + useWorkspaceSlug() for its
 // Open-in-new-tab button. Mock both so these tests do not need the
 // surrounding NavigationProvider / WorkspaceSlugProvider tree.
-vi.mock("../../navigation", () => ({
-  useNavigation: () => ({
+vi.mock("../../navigation", () => {
+  const nav = () => ({
     push: vi.fn(),
     replace: vi.fn(),
     back: vi.fn(),
@@ -29,8 +29,9 @@ vi.mock("../../navigation", () => ({
     hash: "",
     openInNewTab: vi.fn(),
     getShareableUrl: (p: string) => `https://app.example${p}`,
-  }),
-}));
+  });
+  return { useNavigation: nav, useOptionalNavigation: nav };
+});
 
 vi.mock("@multica/core/paths", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@multica/core/paths")>();

@@ -38,8 +38,8 @@ vi.mock("../attachment-preview-modal", () => ({
 // The attachment renderer reads useNavigation() + useWorkspaceSlug() on some
 // paths. Provide minimal mocks so the component renders without a real
 // provider.
-vi.mock("../../navigation", () => ({
-  useNavigation: () => ({
+vi.mock("../navigation", () => {
+  const nav = () => ({
     push: vi.fn(),
     replace: vi.fn(),
     back: vi.fn(),
@@ -48,8 +48,9 @@ vi.mock("../../navigation", () => ({
     hash: "",
     openInNewTab: vi.fn(),
     getShareableUrl: (p: string) => `https://app.example${p}`,
-  }),
-}));
+  });
+  return { useNavigation: nav, useOptionalNavigation: nav };
+});
 
 vi.mock("@multica/core/paths", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@multica/core/paths")>();
