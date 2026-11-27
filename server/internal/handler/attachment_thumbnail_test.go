@@ -13,6 +13,9 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/multica-ai/multica/server/internal/auth"
+	"github.com/multica-ai/multica/server/internal/middleware"
+	"github.com/multica-ai/multica/server/internal/testutil"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 )
 
@@ -331,19 +334,42 @@ func TestAttachmentReads_TaskTokenStaysInItsBoundWorkspace(t *testing.T) {
 	}
 	t.Cleanup(func() { testPool.Exec(ctx, `DELETE FROM attachment WHERE id = $1`, id) })
 
+	// The access guard re-verifies a mat_ token from the request context, so
+	// the token cases run through the real Auth middleware instead of stamping
+	// X-Actor-Source by hand: a bare actor header is an unauthenticated
+	// credential and is rejected before the attachment is consulted.
+	agentID := dbfx.Agent(t, "Thumb task token", handlerTestRuntimeID(t))
+	taskID := dbfx.Task(t, agentID, testutil.Cols{"runtime_id": handlerTestRuntimeID(t)})
+	secret := "mat_thumbnail_workspace_binding_" + taskID
+	tokenID := dbfx.Insert(t, "task_token", testutil.Cols{
+		"token_hash":   auth.HashToken(secret),
+		"task_id":      taskID,
+		"agent_id":     agentID,
+		"workspace_id": testWorkspaceID,
+		"user_id":      testUserID,
+		"expires_at":   time.Now().Add(time.Hour),
+	})
 	r := chi.NewRouter()
-	r.Get("/api/attachments/{id}/download", testHandler.DownloadAttachment)
-	r.Get("/api/attachments/{id}/thumbnail", testHandler.GetAttachmentThumbnail)
-	r.Get("/api/attachments/{id}/original", testHandler.GetAttachmentOriginal)
-	r.Get("/api/attachments/{id}/download-metadata", testHandler.GetAttachmentForDownload)
+	authenticate := middleware.Auth(testHandler.Queries, nil, nil, nil)
+	r.With(authenticate).Get("/api/attachments/{id}/download", testHandler.DownloadAttachment)
+	r.With(authenticate).Get("/api/attachments/{id}/thumbnail", testHandler.GetAttachmentThumbnail)
+	r.With(authenticate).Get("/api/attachments/{id}/original", testHandler.GetAttachmentOriginal)
+	r.With(authenticate).Get("/api/attachments/{id}/download-metadata", testHandler.GetAttachmentForDownload)
+	plain := chi.NewRouter()
+	plain.Get("/api/attachments/{id}/download", testHandler.DownloadAttachment)
+	plain.Get("/api/attachments/{id}/thumbnail", testHandler.GetAttachmentThumbnail)
+	plain.Get("/api/attachments/{id}/original", testHandler.GetAttachmentOriginal)
+	plain.Get("/api/attachments/{id}/download-metadata", testHandler.GetAttachmentForDownload)
 	read := func(route, boundWorkspaceID string) int {
 		req := httptest.NewRequest("GET", "/api/attachments/"+id+"/"+route, nil)
-		req.Header.Set("X-User-ID", testUserID)
-		if boundWorkspaceID != "" {
-			// What Auth stamps for a mat_ token.
-			req.Header.Set("X-Actor-Source", "task_token")
-			req.Header.Set("X-Workspace-ID", boundWorkspaceID)
+		if boundWorkspaceID == "" {
+			req.Header.Set("X-User-ID", testUserID)
+			w := httptest.NewRecorder()
+			plain.ServeHTTP(w, req)
+			return w.Code
 		}
+		dbfx.Exec(t, "UPDATE task_token SET workspace_id=$1 WHERE id=$2", boundWorkspaceID, tokenID)
+		req.Header.Set("Authorization", "Bearer "+secret)
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, req)
 		return w.Code
