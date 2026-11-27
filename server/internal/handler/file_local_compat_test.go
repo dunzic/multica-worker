@@ -13,7 +13,7 @@ func TestLocalAttachmentResponseCompatibility(t *testing.T) {
 	h := &Handler{Storage: storage.NewLocalStorageFromEnv(), cfg: Config{PublicURL: "https://api.example.test"}}
 	id := "11111111-2222-3333-4444-555555555555"
 	raw := "https://files.example.test/uploads/workspaces/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/" + id + ".png"
-	unbound := db.Attachment{ID: parseUUID(id), Url: raw}
+	unbound := db.Attachment{ID: parseUUID(id), Url: raw, ContentType: "image/png"}
 	want := "https://api.example.test/api/attachments/" + id + "/download"
 	for _, mode := range []attachmentURLMode{attachmentURLModeSigned, attachmentURLModeStable} {
 		resp := h.attachmentToResponse(unbound, mode)

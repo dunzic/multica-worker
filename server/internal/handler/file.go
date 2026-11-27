@@ -151,6 +151,12 @@ func (h *Handler) attachmentToResponse(a db.Attachment, _ attachmentURLMode) Att
 	if !attachmentIsBound(a) && strings.HasPrefix(strings.ToLower(a.ContentType), "image/") {
 		resp.URL = a.Url
 	}
+	// Local deployments serve bound files through the authenticated API, and
+	// installed clients enter their existing image path from the absolute
+	// PUBLIC_URL form when one is configured.
+	if _, local := h.Storage.(*storage.LocalStorage); local && attachmentIsBound(a) {
+		resp.URL = resp.MarkdownURL
+	}
 	if a.Width.Valid && a.Height.Valid {
 		resp.Width, resp.Height = &a.Width.Int32, &a.Height.Int32
 	}
