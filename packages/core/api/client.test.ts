@@ -4464,3 +4464,53 @@ describe("workspace guest lists", () => {
     expect(init.headers["X-Client-Capabilities"]).toBe(WORKSPACE_GUESTS_CAPABILITY);
   });
 });
+
+describe("ApiClient expected authentication failures", () => {
+  const makeLogger = () => ({
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+  });
+
+  it("does not report a logged-out getMe as a console error", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: "missing authorization" }), {
+          status: 401,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+    const logger = makeLogger();
+    const client = new ApiClient("https://api.example.test", { logger });
+
+    await expect(client.getMe()).rejects.toMatchObject({ status: 401 });
+    expect(logger.error).not.toHaveBeenCalled();
+    expect(logger.info).toHaveBeenCalledWith(
+      "← 401 /api/me",
+      expect.objectContaining({ error: "missing authorization" }),
+    );
+  });
+
+  it("still reports unexpected server failures as errors", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: "database unavailable" }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+    const logger = makeLogger();
+    const client = new ApiClient("https://api.example.test", { logger });
+
+    await expect(client.getMe()).rejects.toMatchObject({ status: 500 });
+    expect(logger.error).toHaveBeenCalledWith(
+      "← 500 /api/me",
+      expect.objectContaining({ error: "database unavailable" }),
+    );
+  });
+});

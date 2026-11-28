@@ -1518,7 +1518,11 @@ export class ApiClient {
     if (!res.ok) {
       if (res.status === 401) this.handleUnauthorized(credentialUsed);
       const { message, body } = await this.parseErrorBody(res, `API error: ${res.status} ${res.statusText}`);
-      const logLevel = res.status === 404 ? "warn" : "error";
+      // A 401 at boot is the normal unauthenticated path: AuthInitializer tears
+      // the session down and routes to login. Logging it as an error makes the
+      // Next dev overlay surface on every logged-out visit, so keep expected
+      // authentication failures informational.
+      const logLevel = res.status === 404 ? "warn" : res.status === 401 ? "info" : "error";
       this.logger[logLevel](`← ${res.status} ${path}`, { rid, duration: `${Date.now() - start}ms`, error: message });
       observer?.onEnd({ requestId: rid, status: res.status, error: message });
       throw new ApiError(message, res.status, res.statusText, body, parseRetryAfter(res.headers.get("Retry-After")));
